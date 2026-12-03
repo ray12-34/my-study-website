@@ -598,7 +598,15 @@ button:active {
     background: #f1f5f9;
     color: #475569;
 }
+.finish-button {
+    background: #dcfce7;
+    color: #15803d;
+}
 
+.finish-button:disabled {
+    opacity: 0.4;
+    cursor: not-allowed;
+}
 /* 專注進度條 */
 
 .progress-container {
@@ -901,7 +909,7 @@ button:active {
     <!-- 首頁 -->
     <section id="home" class="page active">
         <h1>我的學習中心</h1>
-        <p>歡迎來到我的個人學習網站！12/3v6</p>
+        <p>歡迎來到我的個人學習網站！12/3v7</p>
         <p>選擇你想使用的功能</p>
 
         <div class="menu">
@@ -1184,7 +1192,6 @@ button:active {
 
 </div>
 
-    <!-- 計時器按鈕 -->
     <div class="timer-buttons">
     <button id="startTimer" class="start-button">
         ▶ 開始專注
@@ -1192,6 +1199,14 @@ button:active {
 
     <button id="pauseTimer" class="pause-button">
         ⏸ 暫停
+    </button>
+
+    <button
+        id="finishTimer"
+        class="finish-button"
+        disabled
+    >
+        ✓ 提前完成
     </button>
 
     <button id="resetTimer" class="reset-button">
@@ -2420,8 +2435,9 @@ const timerProgress = document.getElementById("timerProgress");
 
 const startTimerButton = document.getElementById("startTimer");
 const pauseTimerButton = document.getElementById("pauseTimer");
+const finishTimerButton = document.getElementById("finishTimer");
 const resetTimerButton = document.getElementById("resetTimer");
-
+        
 const totalFocusTime = document.getElementById("totalFocusTime");
 const studyRecordList = document.getElementById("studyRecordList");
 
@@ -2450,7 +2466,8 @@ let totalSeconds = remainingSeconds;
 
 let timerInterval = null;
 let timerEndTime = null;
-
+// 記錄目前是否有一場尚未結束的專注
+let timerHasStarted = false;
 
 // ===== 儲存計時器狀態 =====
 
@@ -2552,11 +2569,21 @@ function renderStudyRecords() {
 
 // ===== 儲存專注紀錄 =====
 
-function saveStudyRecord() {
+// ===== 儲存專注紀錄 =====
+
+function saveStudyRecord(actualSeconds) {
+
+    // 將實際秒數換算成整數分鐘
+    const actualMinutes = Math.floor(actualSeconds / 60);
+
+    // 不足一分鐘就不建立紀錄
+    if (actualMinutes < 1) {
+        return false;
+    }
 
     const record = {
         subject: studySubject.value.trim(),
-        duration: Math.round(totalSeconds / 60),
+        duration: actualMinutes,
         date: new Date().toLocaleString("zh-TW")
     };
 
@@ -2568,12 +2595,16 @@ function saveStudyRecord() {
     );
 
     renderStudyRecords();
+
+    return true;
 }
+
+
 
 
 // ===== 計時完成 =====
 
-function finishTimer(showAlert = true) {
+function finishTimer(showAlert = true, actualSeconds = totalSeconds) {
 
     clearInterval(timerInterval);
 
@@ -2582,11 +2613,18 @@ function finishTimer(showAlert = true) {
 
     remainingSeconds = 0;
 
+    // 結束這次專注
+    timerHasStarted = false;
+    finishTimerButton.disabled = true;
+
     updateTimerDisplay();
 
-    timerStatus.textContent = "專注完成！🎉";
+    // 儲存實際專注時間
+    const saved = saveStudyRecord(actualSeconds);
 
-    saveStudyRecord();
+    timerStatus.textContent = saved
+        ? "專注完成！🎉"
+        : "本次專注不足 1 分鐘，未建立紀錄。";
 
     studySubject.disabled = false;
     studyDuration.disabled = false;
@@ -2594,10 +2632,13 @@ function finishTimer(showAlert = true) {
     localStorage.removeItem(TIMER_STATE_KEY);
 
     if (showAlert) {
-        alert("恭喜完成這次專注！紀錄已經儲存。");
+        if (saved) {
+            alert("恭喜完成這次專注！紀錄已經儲存。");
+        } else {
+            alert("本次專注未滿 1 分鐘，因此沒有建立紀錄。");
+        }
     }
 }
-
 
 // ===== 選擇專注時間 =====
 
@@ -2644,9 +2685,11 @@ startTimerButton.addEventListener("click", () => {
 
     timerStatus.textContent = "專注中...";
 
-    studySubject.disabled = true;
-    studyDuration.disabled = true;
+studySubject.disabled = true;
+studyDuration.disabled = true;
 
+timerHasStarted = true;
+finishTimerButton.disabled = false;
     timerEndTime = Date.now() + remainingSeconds * 1000;
 
     saveTimerState("running");
@@ -2666,7 +2709,29 @@ startTimerButton.addEventListener("click", () => {
 
     }, 250);
 });
+// ===== 提前完成專注 =====
 
+finishTimerButton.addEventListener("click", () => {
+
+    if (!timerHasStarted) return;
+
+    // 如果目前正在倒數，先更新剩餘秒數
+    if (timerInterval !== null) {
+
+        remainingSeconds = Math.max(
+            0,
+            Math.ceil((timerEndTime - Date.now()) / 1000)
+        );
+    }
+
+    // 計算實際專注秒數
+    const actualSeconds = Math.max(
+        0,
+        totalSeconds - remainingSeconds
+    );
+
+    finishTimer(true, actualSeconds);
+});
 
 // ===== 暫停計時 =====
 
@@ -2714,6 +2779,8 @@ resetTimerButton.addEventListener("click", () => {
 
     studySubject.disabled = false;
     studyDuration.disabled = false;
+    timerHasStarted = false;
+finishTimerButton.disabled = true;
 
     localStorage.removeItem(TIMER_STATE_KEY);
 });
@@ -2756,7 +2823,12 @@ function restoreTimerState() {
         1,
         Number(state.totalSeconds) || 1
     );
+// 恢復尚未結束的專注狀態
+timerHasStarted = true;
+finishTimerButton.disabled = false;
 
+studySubject.disabled = true;
+studyDuration.disabled = true;
     // 原本正在計時
     if (state.status === "running") {
 
