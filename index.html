@@ -728,7 +728,157 @@ button:active {
     color: #b91c1c;
 }
 
+/* ===== 學習統計頁面 ===== */
 
+.statistics-summary {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 15px;
+    max-width: 900px;
+    margin: 30px auto;
+}
+
+.statistics-card {
+    background: white;
+    padding: 22px 12px;
+    border-radius: 15px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+}
+
+.statistics-card p {
+    color: #64748b;
+    font-weight: bold;
+}
+
+.statistics-card h2 {
+    color: #2563eb;
+    font-size: 25px;
+    overflow-wrap: anywhere;
+}
+
+.statistics-panel {
+    max-width: 850px;
+    margin: 25px auto;
+    padding: 22px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 3px 12px rgba(0,0,0,0.08);
+    text-align: left;
+}
+
+.statistics-panel h2 {
+    color: #334155;
+    margin-top: 0;
+}
+
+.statistics-description {
+    color: #64748b;
+    font-size: 14px;
+}
+
+/* 每日學習時間圖表 */
+
+.weekly-chart-item {
+    display: grid;
+    grid-template-columns: 55px 1fr 75px;
+    align-items: center;
+    gap: 10px;
+    margin: 18px 0;
+}
+
+.weekly-chart-day {
+    font-weight: bold;
+    color: #475569;
+}
+
+.weekly-chart-track {
+    height: 18px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.weekly-chart-bar {
+    height: 100%;
+    background: linear-gradient(90deg, #818cf8, #4f46e5);
+    border-radius: 20px;
+    transition: width 0.3s;
+}
+
+.weekly-chart-time {
+    text-align: right;
+    color: #475569;
+    font-size: 14px;
+}
+
+/* 科目排行榜 */
+
+.subject-ranking-item {
+    margin: 18px 0;
+}
+
+.subject-ranking-info {
+    display: flex;
+    justify-content: space-between;
+    gap: 10px;
+    margin-bottom: 8px;
+}
+
+.subject-ranking-name {
+    font-weight: bold;
+    color: #334155;
+}
+
+.subject-ranking-time {
+    color: #64748b;
+}
+
+.subject-ranking-track {
+    height: 12px;
+    background: #e2e8f0;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.subject-ranking-bar {
+    height: 100%;
+    background: #60a5fa;
+    border-radius: 20px;
+}
+
+.statistics-empty {
+    color: #94a3b8;
+    text-align: center;
+    padding: 20px;
+}
+
+/* 手機版排列 */
+
+@media (max-width: 600px) {
+
+    .statistics-summary {
+        grid-template-columns: 1fr;
+        max-width: 400px;
+    }
+
+    .statistics-card {
+        padding: 12px;
+    }
+
+    .statistics-card h2 {
+        margin: 8px 0;
+    }
+
+    .statistics-panel {
+        padding: 15px;
+    }
+
+    .weekly-chart-item {
+        grid-template-columns: 45px 1fr 65px;
+        gap: 6px;
+    }
+
+}
 
 
 
@@ -751,7 +901,7 @@ button:active {
     <!-- 首頁 -->
     <section id="home" class="page active">
         <h1>我的學習中心</h1>
-        <p>歡迎來到我的個人學習網站！12/3v5</p>
+        <p>歡迎來到我的個人學習網站！12/3v6</p>
         <p>選擇你想使用的功能</p>
 
         <div class="menu">
@@ -1123,7 +1273,64 @@ button:active {
     </button>
 
 </section>
+<!-- ===== 學習統計頁面 ===== -->
+<section id="statistics" class="page">
 
+    <h1>📊 我的學習統計</h1>
+
+    <p>看看自己累積了多少學習成果吧！</p>
+
+    <!-- 統計數據卡片 -->
+    <div class="statistics-summary">
+
+        <div class="statistics-card">
+            <p>⏱️ 累積學習時間</p>
+            <h2 id="statisticsTotalTime">0 分鐘</h2>
+        </div>
+
+        <div class="statistics-card">
+            <p>🎯 完成專注次數</p>
+            <h2 id="statisticsTotalSessions">0 次</h2>
+        </div>
+
+        <div class="statistics-card">
+            <p>📖 平均每次專注</p>
+            <h2 id="statisticsAverageTime">0 分鐘</h2>
+        </div>
+
+    </div>
+
+    <!-- 近七日學習時間 -->
+    <div class="statistics-panel">
+
+        <h2>📅 近七日學習時間</h2>
+
+        <p class="statistics-description">
+            統計最近七天完成的專注時間
+        </p>
+
+        <div id="weeklyChart"></div>
+
+    </div>
+
+    <!-- 科目排行榜 -->
+    <div class="statistics-panel">
+
+        <h2>🏆 科目學習排行榜</h2>
+
+        <p class="statistics-description">
+            依照累積專注時間排序
+        </p>
+
+        <div id="subjectRanking"></div>
+
+    </div>
+
+    <button class="back" data-page="home">
+        ← 返回學習中心
+    </button>
+
+</section>
     <!-- 行事曆頁面 -->
     <section id="calendar" class="page">
         <h1>📅 行事曆</h1>
@@ -2747,7 +2954,338 @@ clearNotesButton.addEventListener("click", () => {
 
 loadNotes();
 updateFontSize();
-   
+// ===== 學習統計功能 =====
+
+// 取得統計頁面需要的 HTML 元素
+const statisticsTotalTime = document.getElementById(
+    "statisticsTotalTime"
+);
+
+const statisticsTotalSessions = document.getElementById(
+    "statisticsTotalSessions"
+);
+
+const statisticsAverageTime = document.getElementById(
+    "statisticsAverageTime"
+);
+
+const weeklyChart = document.getElementById("weeklyChart");
+
+const subjectRanking = document.getElementById(
+    "subjectRanking"
+);
+
+
+// ===== 將分鐘轉換成小時與分鐘 =====
+
+function formatStudyTime(minutes) {
+
+    const hours = Math.floor(minutes / 60);
+    const remainingMinutes = minutes % 60;
+
+    if (hours === 0) {
+        return `${remainingMinutes} 分鐘`;
+    }
+
+    if (remainingMinutes === 0) {
+        return `${hours} 小時`;
+    }
+
+    return `${hours} 小時 ${remainingMinutes} 分鐘`;
+}
+
+
+// ===== 讀取紀錄日期 =====
+
+function getRecordDate(dateText) {
+
+    if (!dateText) return null;
+
+    // 先處理原本使用的日期格式，例如 2026/12/3 上午...
+    const match = String(dateText).match(
+        /^(\d{4})[\/\-年](\d{1,2})[\/\-月](\d{1,2})/
+    );
+
+    if (match) {
+
+        const year = Number(match[1]);
+        const month = Number(match[2]);
+        const day = Number(match[3]);
+
+        const date = new Date(year, month - 1, day);
+
+        // 確認日期有效
+        if (
+            date.getFullYear() === year &&
+            date.getMonth() === month - 1 &&
+            date.getDate() === day
+        ) {
+            return date;
+        }
+    }
+
+    // 如果不是上述格式，再嘗試一般日期解析
+    const date = new Date(dateText);
+
+    if (Number.isNaN(date.getTime())) {
+        return null;
+    }
+
+    return date;
+}
+
+
+// ===== 產生日期識別碼 =====
+
+function getDateKey(date) {
+
+    const year = date.getFullYear();
+
+    const month = String(
+        date.getMonth() + 1
+    ).padStart(2, "0");
+
+    const day = String(
+        date.getDate()
+    ).padStart(2, "0");
+
+    return `${year}-${month}-${day}`;
+}
+
+
+// ===== 更新學習統計 =====
+
+function renderStatistics() {
+
+    // 取得目前所有有效紀錄
+    const validRecords = studyRecords.filter(record => {
+
+        return record &&
+            Number.isFinite(Number(record.duration)) &&
+            Number(record.duration) > 0;
+    });
+
+    // 計算總學習時間
+    const totalMinutes = validRecords.reduce(
+        (total, record) => {
+            return total + Number(record.duration);
+        },
+        0
+    );
+
+    // 計算完成次數
+    const totalSessions = validRecords.length;
+
+    // 計算平均時間
+    const averageMinutes = totalSessions > 0
+        ? Math.round(totalMinutes / totalSessions)
+        : 0;
+
+    // 更新三張統計卡片
+    statisticsTotalTime.textContent =
+        formatStudyTime(totalMinutes);
+
+    statisticsTotalSessions.textContent =
+        `${totalSessions} 次`;
+
+    statisticsAverageTime.textContent =
+        `${averageMinutes} 分鐘`;
+
+
+    // ===== 近七日學習時間 =====
+
+    weeklyChart.replaceChildren();
+
+    const dailyData = [];
+
+    // 建立最近七天的日期
+    for (let i = 6; i >= 0; i--) {
+
+        const date = new Date();
+
+        date.setHours(0, 0, 0, 0);
+        date.setDate(date.getDate() - i);
+
+        dailyData.push({
+            date: date,
+            key: getDateKey(date),
+            minutes: 0
+        });
+    }
+
+    // 將每筆紀錄分配到對應日期
+    validRecords.forEach(record => {
+
+        const date = getRecordDate(record.date);
+
+        if (!date) return;
+
+        const key = getDateKey(date);
+
+        const day = dailyData.find(
+            item => item.key === key
+        );
+
+        if (day) {
+            day.minutes += Number(record.duration);
+        }
+    });
+
+    // 找出七天中的最高學習時間
+    const maxDailyMinutes = Math.max(
+        ...dailyData.map(item => item.minutes),
+        1
+    );
+
+    // 建立七天的長條圖
+    dailyData.forEach(item => {
+
+        const chartItem = document.createElement("div");
+        chartItem.className = "weekly-chart-item";
+
+        const dayLabel = document.createElement("div");
+        dayLabel.className = "weekly-chart-day";
+
+        dayLabel.textContent = [
+            "週日",
+            "週一",
+            "週二",
+            "週三",
+            "週四",
+            "週五",
+            "週六"
+        ][item.date.getDay()];
+
+        const track = document.createElement("div");
+        track.className = "weekly-chart-track";
+
+        const bar = document.createElement("div");
+        bar.className = "weekly-chart-bar";
+
+        const percentage =
+            item.minutes / maxDailyMinutes * 100;
+
+        bar.style.width =
+            item.minutes > 0
+                ? Math.max(percentage, 2) + "%"
+                : "0%";
+
+        const timeLabel = document.createElement("div");
+        timeLabel.className = "weekly-chart-time";
+
+        timeLabel.textContent =
+            `${item.minutes} 分鐘`;
+
+        track.appendChild(bar);
+
+        chartItem.append(
+            dayLabel,
+            track,
+            timeLabel
+        );
+
+        weeklyChart.appendChild(chartItem);
+    });
+
+
+    // ===== 科目學習排行榜 =====
+
+    subjectRanking.replaceChildren();
+
+    const subjectData = {};
+
+    // 累加每個科目的學習時間
+    validRecords.forEach(record => {
+
+        const subject = String(
+            record.subject || "未分類"
+        ).trim() || "未分類";
+
+        if (!subjectData[subject]) {
+            subjectData[subject] = 0;
+        }
+
+        subjectData[subject] += Number(record.duration);
+    });
+
+    // 將物件轉成陣列並由高到低排序
+    const ranking = Object.entries(subjectData)
+        .sort((a, b) => b[1] - a[1]);
+
+    if (ranking.length === 0) {
+
+        const emptyMessage = document.createElement("p");
+
+        emptyMessage.className = "statistics-empty";
+
+        emptyMessage.textContent =
+            "目前還沒有學習紀錄，完成一次專注計時後就會出現在這裡！";
+
+        subjectRanking.appendChild(emptyMessage);
+
+        return;
+    }
+
+    // 找出最高的科目學習時間
+    const maxSubjectMinutes = ranking[0][1];
+
+    // 建立排行榜
+    ranking.forEach(([subject, minutes], index) => {
+
+        const item = document.createElement("div");
+
+        item.className = "subject-ranking-item";
+
+        const info = document.createElement("div");
+
+        info.className = "subject-ranking-info";
+
+        const name = document.createElement("span");
+
+        name.className = "subject-ranking-name";
+
+        name.textContent =
+            `${index + 1}. ${subject}`;
+
+        const time = document.createElement("span");
+
+        time.className = "subject-ranking-time";
+
+        time.textContent =
+            formatStudyTime(minutes);
+
+        const track = document.createElement("div");
+
+        track.className = "subject-ranking-track";
+
+        const bar = document.createElement("div");
+
+        bar.className = "subject-ranking-bar";
+
+        bar.style.width =
+            (minutes / maxSubjectMinutes * 100) + "%";
+
+        info.append(name, time);
+
+        track.appendChild(bar);
+
+        item.append(info, track);
+
+        subjectRanking.appendChild(item);
+    });
+
+}
+
+
+// ===== 點擊學習統計時更新畫面 =====
+
+document.querySelector(
+    '[data-page="statistics"]'
+).addEventListener("click", () => {
+
+    renderStatistics();
+
+});   
     </script>
 
 </body>
