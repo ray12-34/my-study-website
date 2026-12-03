@@ -688,7 +688,7 @@ button:active {
     <!-- 首頁 -->
     <section id="home" class="page active">
         <h1>我的學習中心</h1>
-        <p>歡迎來到我的個人學習網站！12/3v2</p>
+        <p>歡迎來到我的個人學習網站！12/3v3</p>
         <p>選擇你想使用的功能</p>
 
         <div class="menu">
@@ -2081,6 +2081,7 @@ nextCard.addEventListener("click", () => {
     renderFlashcard();
 });
 
+
 // ===== 專注計時器功能 =====
 
 // 取得 HTML 元素
@@ -2089,122 +2090,86 @@ const studyDuration = document.getElementById("studyDuration");
 
 const timerDisplay = document.getElementById("timerDisplay");
 const timerStatus = document.getElementById("timerStatus");
+const timerProgress = document.getElementById("timerProgress");
 
 const startTimerButton = document.getElementById("startTimer");
 const pauseTimerButton = document.getElementById("pauseTimer");
 const resetTimerButton = document.getElementById("resetTimer");
-// ===== 專注紀錄功能 =====
 
-// 取得 HTML 元素
 const totalFocusTime = document.getElementById("totalFocusTime");
 const studyRecordList = document.getElementById("studyRecordList");
 
-// 儲存紀錄的名稱
+// 儲存名稱
 const RECORD_KEY = "studySessions";
+const TIMER_STATE_KEY = "focusTimerState";
 
-// 讀取原本的紀錄
-let studyRecords = JSON.parse(
-    localStorage.getItem(RECORD_KEY) || "[]"
-);
+// 讀取專注紀錄
+let studyRecords = [];
 
-
-// ===== 儲存紀錄 =====
-
-function saveStudyRecord() {
-
-    const record = {
-        subject: studySubject.value.trim(),
-        duration: Number(studyDuration.value),
-        date: new Date().toLocaleString("zh-TW")
-    };
-
-    studyRecords.unshift(record);
-
-    localStorage.setItem(
-        RECORD_KEY,
-        JSON.stringify(studyRecords)
+try {
+    studyRecords = JSON.parse(
+        localStorage.getItem(RECORD_KEY) || "[]"
     );
 
-    renderStudyRecords();
-}
-// ===== 重新整理後恢復計時器 =====
-
-function restoreTimerState() {
-
-    const savedState = localStorage.getItem(TIMER_STATE_KEY);
-
-    if (!savedState) return;
-
-    const state = JSON.parse(savedState);
-
-    // 恢復科目與時間設定
-    studySubject.value = state.subject;
-    studyDuration.value = state.duration;
-
-    remainingSeconds = state.remainingSeconds;
-    totalSeconds = state.totalSeconds;
-
-    // 如果原本正在計時
-    if (state.status === "running") {
-
-        timerEndTime = state.endTime;
-
-        // 計算重新整理後的剩餘時間
-        remainingSeconds = Math.max(
-            0,
-            Math.ceil((timerEndTime - Date.now()) / 1000)
-        );
-
-        updateTimerDisplay();
-
-        if (remainingSeconds <= 0) {
-            finishTimer(false);
-            return;
-        }
-
-        timerStatus.textContent = "專注中...";
-
-        studySubject.disabled = true;
-        studyDuration.disabled = true;
-
-        // 恢復倒數
-        timerInterval = setInterval(() => {
-
-            remainingSeconds = Math.max(
-                0,
-                Math.ceil((timerEndTime - Date.now()) / 1000)
-            );
-
-            updateTimerDisplay();
-
-            if (remainingSeconds <= 0) {
-                finishTimer();
-            }
-
-        }, 250);
+    if (!Array.isArray(studyRecords)) {
+        studyRecords = [];
     }
-
-    // 如果原本是暫停狀態
-    else if (state.status === "paused") {
-
-        timerEndTime = null;
-
-        updateTimerDisplay();
-
-        timerStatus.textContent = "已暫停";
-    }
+} catch (error) {
+    studyRecords = [];
 }
 
-// 執行恢復
-restoreTimerState();
+// 計時器基本設定
+let remainingSeconds = Number(studyDuration.value) * 60;
+let totalSeconds = remainingSeconds;
 
-// ===== 顯示紀錄 =====
+let timerInterval = null;
+let timerEndTime = null;
+
+
+// ===== 儲存計時器狀態 =====
+
+function saveTimerState(status) {
+
+    const state = {
+        status: status,
+        remainingSeconds: remainingSeconds,
+        totalSeconds: totalSeconds,
+        endTime: timerEndTime,
+        subject: studySubject.value,
+        duration: studyDuration.value
+    };
+
+    localStorage.setItem(
+        TIMER_STATE_KEY,
+        JSON.stringify(state)
+    );
+}
+
+
+// ===== 更新計時器畫面 =====
+
+function updateTimerDisplay() {
+
+    const minutes = Math.floor(remainingSeconds / 60);
+    const seconds = remainingSeconds % 60;
+
+    timerDisplay.textContent =
+        `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
+
+    const progress = totalSeconds > 0
+        ? (remainingSeconds / totalSeconds) * 100
+        : 0;
+
+    timerProgress.style.width = progress + "%";
+}
+
+
+// ===== 顯示專注紀錄 =====
 
 function renderStudyRecords() {
 
-    studyRecordList.innerHTML = "";
+    studyRecordList.replaceChildren();
 
-    // 計算累積時間
     const totalMinutes = studyRecords.reduce(
         (total, record) => total + record.duration,
         0
@@ -2213,13 +2178,11 @@ function renderStudyRecords() {
     totalFocusTime.textContent =
         `累積專注時間：${totalMinutes} 分鐘`;
 
-    // 沒有紀錄時
     if (studyRecords.length === 0) {
         studyRecordList.textContent = "目前還沒有專注紀錄。";
         return;
     }
 
-    // 顯示每筆紀錄
     studyRecords.forEach((record, index) => {
 
         const item = document.createElement("div");
@@ -2241,7 +2204,6 @@ function renderStudyRecords() {
         deleteButton.className = "delete-record";
         deleteButton.textContent = "刪除";
 
-        // 刪除指定紀錄
         deleteButton.addEventListener("click", () => {
 
             studyRecords.splice(index, 1);
@@ -2262,86 +2224,53 @@ function renderStudyRecords() {
 }
 
 
-// ===== 網頁載入時顯示紀錄 =====
+// ===== 儲存專注紀錄 =====
 
-renderStudyRecords();
+function saveStudyRecord() {
 
-// ===== 計時器基本設定 =====
-
-// 目前剩餘秒數
-let remainingSeconds = Number(studyDuration.value) * 60;
-let totalSeconds = remainingSeconds;
-
-const timerProgress = document.getElementById("timerProgress");
-// 計時器
-let timerInterval = null;
-// 計時器狀態儲存
-const TIMER_STATE_KEY = "focusTimerState";
-let timerEndTime = null;
-// 儲存目前計時器狀態
-function saveTimerState(status) {
-
-    const state = {
-        status: status,
-        remainingSeconds: remainingSeconds,
-        totalSeconds: totalSeconds,
-        endTime: timerEndTime,
-        subject: studySubject.value,
-        duration: studyDuration.value
+    const record = {
+        subject: studySubject.value.trim(),
+        duration: Math.round(totalSeconds / 60),
+        date: new Date().toLocaleString("zh-TW")
     };
 
+    studyRecords.unshift(record);
+
     localStorage.setItem(
-        TIMER_STATE_KEY,
-        JSON.stringify(state)
+        RECORD_KEY,
+        JSON.stringify(studyRecords)
     );
+
+    renderStudyRecords();
 }
 
 
-// 計時完成
+// ===== 計時完成 =====
+
 function finishTimer(showAlert = true) {
 
     clearInterval(timerInterval);
+
     timerInterval = null;
     timerEndTime = null;
 
     remainingSeconds = 0;
+
     updateTimerDisplay();
 
     timerStatus.textContent = "專注完成！🎉";
 
-    // 儲存專注紀錄
     saveStudyRecord();
 
     studySubject.disabled = false;
     studyDuration.disabled = false;
 
-    // 清除計時器狀態
     localStorage.removeItem(TIMER_STATE_KEY);
 
     if (showAlert) {
         alert("恭喜完成這次專注！紀錄已經儲存。");
     }
 }
-
-// ===== 更新畫面上的時間 =====
-
-function updateTimerDisplay() {
-
-    const minutes = Math.floor(remainingSeconds / 60);
-
-    const seconds = remainingSeconds % 60;
-
-    timerDisplay.textContent =
-        `${String(minutes).padStart(2, "0")}:${String(seconds).padStart(2, "0")}`;
-        // 計算目前剩餘時間的百分比
-    const progress =
-        (remainingSeconds / totalSeconds) * 100;
-
-    timerProgress.style.width = progress + "%";
-}
-
-// 初始化時間
-updateTimerDisplay();
 
 
 // ===== 選擇專注時間 =====
@@ -2370,6 +2299,7 @@ studyDuration.addEventListener("change", () => {
     localStorage.removeItem(TIMER_STATE_KEY);
 });
 
+
 // ===== 開始計時 =====
 
 startTimerButton.addEventListener("click", () => {
@@ -2391,15 +2321,12 @@ startTimerButton.addEventListener("click", () => {
     studySubject.disabled = true;
     studyDuration.disabled = true;
 
-    // 計算預計結束時間
     timerEndTime = Date.now() + remainingSeconds * 1000;
 
-    // 儲存正在計時的狀態
     saveTimerState("running");
 
     timerInterval = setInterval(() => {
 
-        // 根據實際時間計算剩餘秒數
         remainingSeconds = Math.max(
             0,
             Math.ceil((timerEndTime - Date.now()) / 1000)
@@ -2421,7 +2348,6 @@ pauseTimerButton.addEventListener("click", () => {
 
     if (timerInterval === null) return;
 
-    // 先計算目前剩餘時間
     remainingSeconds = Math.max(
         0,
         Math.ceil((timerEndTime - Date.now()) / 1000)
@@ -2433,9 +2359,13 @@ pauseTimerButton.addEventListener("click", () => {
 
     updateTimerDisplay();
 
+    if (remainingSeconds <= 0) {
+        finishTimer();
+        return;
+    }
+
     timerStatus.textContent = "已暫停";
 
-    // 儲存暫停狀態
     saveTimerState("paused");
 });
 
@@ -2445,6 +2375,7 @@ pauseTimerButton.addEventListener("click", () => {
 resetTimerButton.addEventListener("click", () => {
 
     clearInterval(timerInterval);
+
     timerInterval = null;
     timerEndTime = null;
 
@@ -2458,32 +2389,112 @@ resetTimerButton.addEventListener("click", () => {
     studySubject.disabled = false;
     studyDuration.disabled = false;
 
-    // 清除之前的計時狀態
     localStorage.removeItem(TIMER_STATE_KEY);
 });
 
-    // 停止目前的計時器
-    clearInterval(timerInterval);
 
-    timerInterval = null;
+// ===== 重新整理後恢復計時器 =====
 
-    // 恢復原本設定的時間
-    remainingSeconds = Number(studyDuration.value) * 60;
-    totalSeconds = remainingSeconds;
-    updateTimerDisplay();
+function restoreTimerState() {
 
-    timerStatus.textContent = "準備開始";
+    const savedState = localStorage.getItem(TIMER_STATE_KEY);
 
-    studySubject.disabled = false;
-    studyDuration.disabled = false;
+    if (!savedState) return;
 
-});
+    let state;
+
+    try {
+        state = JSON.parse(savedState);
+    } catch (error) {
+        localStorage.removeItem(TIMER_STATE_KEY);
+        return;
+    }
+
+    if (
+        !state ||
+        !["running", "paused"].includes(state.status)
+    ) {
+        localStorage.removeItem(TIMER_STATE_KEY);
+        return;
+    }
+
+    studySubject.value = state.subject;
+    studyDuration.value = state.duration;
+
+    remainingSeconds = Math.max(
+        0,
+        Number(state.remainingSeconds) || 0
+    );
+
+    totalSeconds = Math.max(
+        1,
+        Number(state.totalSeconds) || 1
+    );
+
+    // 原本正在計時
+    if (state.status === "running") {
+
+        timerEndTime = Number(state.endTime);
+
+        if (!Number.isFinite(timerEndTime)) {
+            localStorage.removeItem(TIMER_STATE_KEY);
+            timerEndTime = null;
+            return;
+        }
+
+        remainingSeconds = Math.max(
+            0,
+            Math.ceil((timerEndTime - Date.now()) / 1000)
+        );
+
+        updateTimerDisplay();
+
+        if (remainingSeconds <= 0) {
+            finishTimer(false);
+            return;
+        }
+
+        timerStatus.textContent = "專注中...";
+
+        studySubject.disabled = true;
+        studyDuration.disabled = true;
+
+        timerInterval = setInterval(() => {
+
+            remainingSeconds = Math.max(
+                0,
+                Math.ceil((timerEndTime - Date.now()) / 1000)
+            );
+
+            updateTimerDisplay();
+
+            if (remainingSeconds <= 0) {
+                finishTimer();
+            }
+
+        }, 250);
+    }
+
+    // 原本已暫停
+    else if (state.status === "paused") {
+
+        timerEndTime = null;
+
+        updateTimerDisplay();
+
+        timerStatus.textContent = "已暫停";
+    }
+}
 
 
+// ===== 網頁載入時初始化 =====
 
+renderStudyRecords();
 
+updateTimerDisplay();
 
-        
+restoreTimerState();
+   
     </script>
 
 </body>
