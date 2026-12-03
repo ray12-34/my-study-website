@@ -617,7 +617,53 @@ button:active {
     border-radius: 20px;
     transition: width 0.5s linear;
 }
+/* ===== 專注紀錄 ===== */
 
+.study-records {
+    max-width: 600px;
+    margin: 30px auto;
+    padding: 20px;
+    background: white;
+    border-radius: 15px;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.08);
+}
+
+.study-records h2 {
+    color: #334155;
+}
+
+#totalFocusTime {
+    font-size: 18px;
+    font-weight: bold;
+    color: #2563eb;
+}
+
+.study-record-item {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    gap: 10px;
+    padding: 12px;
+    margin-top: 10px;
+    background: #f1f5f9;
+    border-radius: 10px;
+    text-align: left;
+}
+
+.study-record-info {
+    flex: 1;
+}
+
+.study-record-info p {
+    margin: 5px 0;
+}
+
+.delete-record {
+    background: #fee2e2;
+    color: #b91c1c;
+    padding: 8px 12px;
+    border-radius: 8px;
+}
 
 
 
@@ -642,7 +688,7 @@ button:active {
     <!-- 首頁 -->
     <section id="home" class="page active">
         <h1>我的學習中心</h1>
-        <p>歡迎來到我的個人學習網站！11/26v6</p>
+        <p>歡迎來到我的個人學習網站！12/3v1</p>
         <p>選擇你想使用的功能</p>
 
         <div class="menu">
@@ -939,6 +985,20 @@ button:active {
         ↻ 重設
     </button>
 </div>
+<!-- 專注紀錄 -->
+<div class="study-records">
+
+    <h2>📖 我的專注紀錄</h2>
+
+    <p id="totalFocusTime">
+        累積專注時間：0 分鐘
+    </p>
+
+    <div id="studyRecordList">
+        <!-- 專注紀錄會由 JavaScript 自動產生 -->
+    </div>
+
+</div>    
     <!-- 返回首頁 -->
     <button class="back" data-page="home">
         ← 返回學習中心
@@ -2033,7 +2093,109 @@ const timerStatus = document.getElementById("timerStatus");
 const startTimerButton = document.getElementById("startTimer");
 const pauseTimerButton = document.getElementById("pauseTimer");
 const resetTimerButton = document.getElementById("resetTimer");
+// ===== 專注紀錄功能 =====
 
+// 取得 HTML 元素
+const totalFocusTime = document.getElementById("totalFocusTime");
+const studyRecordList = document.getElementById("studyRecordList");
+
+// 儲存紀錄的名稱
+const RECORD_KEY = "studySessions";
+
+// 讀取原本的紀錄
+let studyRecords = JSON.parse(
+    localStorage.getItem(RECORD_KEY) || "[]"
+);
+
+
+// ===== 儲存紀錄 =====
+
+function saveStudyRecord() {
+
+    const record = {
+        subject: studySubject.value.trim(),
+        duration: Number(studyDuration.value),
+        date: new Date().toLocaleString("zh-TW")
+    };
+
+    studyRecords.unshift(record);
+
+    localStorage.setItem(
+        RECORD_KEY,
+        JSON.stringify(studyRecords)
+    );
+
+    renderStudyRecords();
+}
+
+
+// ===== 顯示紀錄 =====
+
+function renderStudyRecords() {
+
+    studyRecordList.innerHTML = "";
+
+    // 計算累積時間
+    const totalMinutes = studyRecords.reduce(
+        (total, record) => total + record.duration,
+        0
+    );
+
+    totalFocusTime.textContent =
+        `累積專注時間：${totalMinutes} 分鐘`;
+
+    // 沒有紀錄時
+    if (studyRecords.length === 0) {
+        studyRecordList.textContent = "目前還沒有專注紀錄。";
+        return;
+    }
+
+    // 顯示每筆紀錄
+    studyRecords.forEach((record, index) => {
+
+        const item = document.createElement("div");
+        item.className = "study-record-item";
+
+        const info = document.createElement("div");
+        info.className = "study-record-info";
+
+        const subject = document.createElement("p");
+        subject.textContent = `📚 ${record.subject}`;
+
+        const duration = document.createElement("p");
+        duration.textContent = `⏱️ ${record.duration} 分鐘`;
+
+        const date = document.createElement("p");
+        date.textContent = `📅 ${record.date}`;
+
+        const deleteButton = document.createElement("button");
+        deleteButton.className = "delete-record";
+        deleteButton.textContent = "刪除";
+
+        // 刪除指定紀錄
+        deleteButton.addEventListener("click", () => {
+
+            studyRecords.splice(index, 1);
+
+            localStorage.setItem(
+                RECORD_KEY,
+                JSON.stringify(studyRecords)
+            );
+
+            renderStudyRecords();
+        });
+
+        info.append(subject, duration, date);
+        item.append(info, deleteButton);
+
+        studyRecordList.appendChild(item);
+    });
+}
+
+
+// ===== 網頁載入時顯示紀錄 =====
+
+renderStudyRecords();
 
 // ===== 計時器基本設定 =====
 
@@ -2130,11 +2292,13 @@ startTimerButton.addEventListener("click", () => {
 
             timerStatus.textContent = "專注完成！🎉";
 
-            studySubject.disabled = false;
-            studyDuration.disabled = false;
+// 自動儲存這次的紀錄
+saveStudyRecord();
 
-            alert("恭喜完成這次專注！");
+studySubject.disabled = false;
+studyDuration.disabled = false;
 
+alert("恭喜完成這次專注！紀錄已經儲存。");
         }
 
     }, 1000);
