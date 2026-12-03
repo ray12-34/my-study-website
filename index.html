@@ -665,6 +665,69 @@ button:active {
     border-radius: 8px;
 }
 
+/* ===== 學習筆記本 ===== */
+
+.notes-setting {
+    margin: 20px auto;
+    max-width: 700px;
+    text-align: left;
+}
+
+.notes-setting label {
+    display: block;
+    margin-bottom: 8px;
+    font-weight: bold;
+}
+
+.notes-setting input {
+    width: 100%;
+    padding: 12px;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 8px;
+    font-size: 16px;
+}
+
+.font-buttons {
+    display: flex;
+    gap: 10px;
+}
+
+.font-size-button {
+    background-color: #dbeafe;
+    color: #1e40af;
+}
+
+.font-size-button.selected {
+    background-color: #2563eb;
+    color: white;
+}
+
+#noteContent {
+    width: 100%;
+    max-width: 700px;
+    min-height: 350px;
+    padding: 18px;
+    box-sizing: border-box;
+    border: 1px solid #ccc;
+    border-radius: 10px;
+    resize: vertical;
+    line-height: 1.8;
+    font-family: inherit;
+    font-size: 18px;
+    text-align: left;
+}
+
+#noteStatus {
+    color: #64748b;
+    font-size: 14px;
+}
+
+.clear-notes-button {
+    background-color: #fee2e2;
+    color: #b91c1c;
+}
+
 
 
 
@@ -688,7 +751,7 @@ button:active {
     <!-- 首頁 -->
     <section id="home" class="page active">
         <h1>我的學習中心</h1>
-        <p>歡迎來到我的個人學習網站！12/3v3</p>
+        <p>歡迎來到我的個人學習網站！12/3v4</p>
         <p>選擇你想使用的功能</p>
 
         <div class="menu">
@@ -701,7 +764,7 @@ button:active {
     </button>
 
     <button data-page="notes">
-        📝 記事本與待辦
+        📝 記事本
     </button>
 
     <button data-page="statistics">
@@ -1003,6 +1066,62 @@ button:active {
     <button class="back" data-page="home">
         ← 返回學習中心
     </button>
+
+<!-- ===== 學習筆記本 ===== -->
+
+<section id="notes" class="page">
+
+    <h1>📝 我的學習筆記本</h1>
+
+    <p>記錄今天的學習內容與心得吧！</p>
+
+    <!-- 筆記標題 -->
+    <div class="notes-setting">
+        <label for="noteTitle">筆記標題</label>
+        <input
+            type="text"
+            id="noteTitle"
+            placeholder="例如：今天的學習心得"
+        >
+    </div>
+
+    <!-- 字體大小 -->
+    <div class="notes-setting">
+        <label>字體大小</label>
+
+        <div class="font-buttons">
+            <button class="font-size-button" data-size="14">
+                小
+            </button>
+
+            <button class="font-size-button" data-size="18">
+                中
+            </button>
+
+            <button class="font-size-button" data-size="24">
+                大
+            </button>
+        </div>
+    </div>
+
+    <!-- 筆記內容 -->
+    <textarea
+        id="noteContent"
+        placeholder="在這裡輸入你的筆記..."
+    ></textarea>
+
+    <!-- 儲存狀態 -->
+    <p id="noteStatus">尚未輸入內容</p>
+
+    <button id="clearNotes" class="clear-notes-button">
+        🗑️ 清空筆記
+    </button>
+
+    <button class="back" data-page="home">
+        ← 返回學習中心
+    </button>
+
+</section>
 
 </section>
     <!-- 行事曆頁面 -->
@@ -2494,6 +2613,140 @@ renderStudyRecords();
 updateTimerDisplay();
 
 restoreTimerState();
+
+// ===== 學習筆記本功能 =====
+
+// 取得 HTML 元素
+const noteTitle = document.getElementById("noteTitle");
+const noteContent = document.getElementById("noteContent");
+const noteStatus = document.getElementById("noteStatus");
+const clearNotesButton = document.getElementById("clearNotes");
+
+const fontSizeButtons = document.querySelectorAll(
+    ".font-size-button"
+);
+
+// localStorage 儲存名稱
+const NOTES_KEY = "myStudyNotes";
+
+// 預設字體大小
+let currentFontSize = 18;
+
+
+// ===== 儲存筆記 =====
+
+function saveNotes() {
+
+    const notes = {
+        title: noteTitle.value,
+        content: noteContent.value,
+        fontSize: currentFontSize
+    };
+
+    localStorage.setItem(
+        NOTES_KEY,
+        JSON.stringify(notes)
+    );
+
+    noteStatus.textContent = "✓ 已自動儲存";
+}
+
+
+// ===== 載入筆記 =====
+
+function loadNotes() {
+
+    const savedNotes = localStorage.getItem(NOTES_KEY);
+
+    if (!savedNotes) return;
+
+    try {
+
+        const notes = JSON.parse(savedNotes);
+
+        noteTitle.value = notes.title || "";
+        noteContent.value = notes.content || "";
+
+        if ([14, 18, 24].includes(Number(notes.fontSize))) {
+            currentFontSize = Number(notes.fontSize);
+        }
+
+    } catch (error) {
+
+        localStorage.removeItem(NOTES_KEY);
+
+    }
+
+    updateFontSize();
+}
+
+
+// ===== 調整字體大小 =====
+
+function updateFontSize() {
+
+    noteContent.style.fontSize = currentFontSize + "px";
+
+    fontSizeButtons.forEach(button => {
+
+        const size = Number(button.dataset.size);
+
+        button.classList.toggle(
+            "selected",
+            size === currentFontSize
+        );
+
+    });
+}
+
+
+// 點擊字體大小按鈕
+fontSizeButtons.forEach(button => {
+
+    button.addEventListener("click", () => {
+
+        currentFontSize = Number(button.dataset.size);
+
+        updateFontSize();
+
+        saveNotes();
+
+    });
+
+});
+
+
+// ===== 輸入時自動儲存 =====
+
+noteTitle.addEventListener("input", saveNotes);
+
+noteContent.addEventListener("input", saveNotes);
+
+
+// ===== 清空筆記 =====
+
+clearNotesButton.addEventListener("click", () => {
+
+    const confirmClear = confirm(
+        "確定要清空所有筆記內容嗎？"
+    );
+
+    if (!confirmClear) return;
+
+    noteTitle.value = "";
+    noteContent.value = "";
+
+    saveNotes();
+
+    noteStatus.textContent = "筆記已清空";
+
+});
+
+
+// ===== 網頁載入時初始化 =====
+
+loadNotes();
+updateFontSize();
    
     </script>
 
